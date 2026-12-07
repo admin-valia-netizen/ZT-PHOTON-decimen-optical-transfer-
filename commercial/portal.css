@@ -1,0 +1,33 @@
+:root { color-scheme: dark; background: #090f1e; color: #edf4ff; font: 16px/1.5 system-ui, sans-serif; }
+body { margin: 0; }
+.portal { width: min(100% - 2rem, 72rem); margin: 0 auto 3rem; }
+.portal header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 1rem 0; }
+.portal nav, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.wordmark { display: flex; align-items: center; gap: .65rem; color: inherit; font-weight: 750; text-decoration: none; }
+.wordmark img { border-radius: .5rem; object-fit: cover; }
+a { color: #9cd8ff; }
+h1, h2, h3 { line-height: 1.2; }
+h1 { font-size: clamp(1.9rem, 5vw, 3rem); }
+h2 { font-size: 1.3rem; margin-top: 0; }
+.panel, .card { padding: clamp(1rem, 3vw, 1.5rem); background: #131e33; border: 1px solid #344561; border-radius: .8rem; margin: 1rem 0; }
+.card { background: #0e1728; }
+.grid, form { display: grid; gap: .85rem; }
+.grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); align-items: start; }
+label { display: grid; gap: .3rem; }
+label.check { display: flex; align-items: center; }
+input, select, button, .button { font: inherit; box-sizing: border-box; min-height: 2.75rem; padding: .5rem .75rem; border-radius: .5rem; }
+input, select { background: #090f1e; color: inherit; border: 1px solid #6c809c; width: 100%; }
+input[type=checkbox] { width: auto; min-height: auto; }
+button, .button { display: inline-flex; align-items: center; justify-content: center; background: #a1dbff; color: #0a1727; border: 1px solid transparent; font-weight: 700; text-decoration: none; cursor: pointer; }
+button.secondary { background: #253652; color: #edf4ff; border-color: #677a98; }
+button:disabled { opacity: .6; cursor: wait; }
+:focus-visible { outline: 2px solid #ffd585; outline-offset: 2px; }
+[role=status] { overflow-wrap: anywhere; }
+[role=status]:empty { display: none; }
+[hidden] { display: none !important; }
+dt { font-weight: 700; }
+dd { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+dl { margin: .75rem 0; }
+.compact { margin: .3rem 0; overflow-wrap: anywhere; }
+.portal ~ dialog { max-width: calc(100% - 2rem); padding: 1rem; border: 1px solid #526785; border-radius: .8rem; background: #131e33; color: #edf4ff; }
+.portal ~ dialog::backdrop { background: #090f1ebd; }

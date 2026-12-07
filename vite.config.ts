@@ -113,9 +113,23 @@ export default defineConfig(({ mode }) => {
     };
   }
 
+  const commercial = mode !== "demo";
   return {
     base: "./",
     plugins: [
+      {
+        name: "photon-commercial-entry",
+        transformIndexHtml: {
+          order: "pre",
+          handler(html, context) {
+            if (!commercial && context.filename === resolve(__dirname, "index.html")) {
+              return html.replace('<a class="header-note" href="./account/">Mi cuenta</a>', '<span class="header-note">De pantalla a cámara</span>');
+            }
+            if (!commercial || !/[/\\](send|receive)[/\\]index\.html$/.test(context.filename)) return html;
+            return html.replace('src="./main.ts"', 'src="./licensed.ts"');
+          },
+        },
+      },
       htmlTokens(TOKENS),
       basicSsl(),
       VitePWA({
@@ -153,7 +167,7 @@ export default defineConfig(({ mode }) => {
           // The decoder wasm is 940 KB and is the whole point of caching this
           // app offline, so it has to be allowed past the default size limit.
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-          globPatterns: ["**/*.{js,css,html,wasm,png,svg,txt}"],
+          globPatterns: ["**/*.{js,css,html,wasm,png,svg,txt,webp}"],
           globIgnores: ["og.png", "decimen_logo.svg", "success*.png"],
           navigateFallback: null,
         },
@@ -164,7 +178,7 @@ export default defineConfig(({ mode }) => {
         generateBundle() {
           this.emitFile({ type: "asset", fileName: "LICENSE.txt", source: license });
           if (mode !== "demo") {
-            for (const fileName of ["photon-192.png", "photon-512.png"]) {
+            for (const fileName of ["photon-192.png", "photon-512.png", "photon-approved.webp"]) {
               const source = readFileSync(resolve(__dirname, "public", fileName));
               this.emitFile({ type: "asset", fileName, source });
             }
@@ -179,6 +193,10 @@ export default defineConfig(({ mode }) => {
           index: resolve(__dirname, "index.html"),
           send: resolve(__dirname, "send/index.html"),
           receive: resolve(__dirname, "receive/index.html"),
+          ...(commercial ? {
+            account: resolve(__dirname, "account/index.html"),
+            admin: resolve(__dirname, "admin/index.html"),
+          } : {}),
         },
       },
     },

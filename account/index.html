@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#090f1e" />
+  <title>Mi cuenta · ZT PHOTON</title>
+  <link rel="icon" href="../photon-192.png" type="image/png" />
+  <link rel="stylesheet" href="../commercial/portal.css" />
+</head>
+<body>
+  <div class="portal">
+    <header>
+      <a class="wordmark" href="../"><img src="../photon-approved.webp" alt="" width="48" height="48" />ZT PHOTON</a>
+      <nav aria-label="Navegación">
+        <a href="../">Inicio</a>
+        <a id="admin-link" href="../admin/" hidden>Administración</a>
+        <button id="logout" class="secondary" type="button" hidden>Cerrar sesión</button>
+      </nav>
+    </header>
+    <main>
+      <h1>Mi cuenta</h1>
+      <p id="account-status" role="status" aria-live="polite"></p>
+      <section id="local" class="panel" hidden>
+        <h2>Autorización de este dispositivo</h2>
+        <p id="local-status"></p>
+        <div class="actions" id="tools" hidden><a class="button" href="../send/">Enviar</a><a class="button" href="../receive/">Recibir</a></div>
+      </section>
+      <div id="access" class="grid" hidden>
+        <section class="panel">
+          <h2>Iniciar sesión</h2>
+          <form id="signin">
+            <label>Correo electrónico<input name="email" type="email" autocomplete="username" required /></label>
+            <label>Contraseña<input name="password" type="password" autocomplete="current-password" required /></label>
+            <button>Entrar</button>
+          </form>
+          <p><button id="passkey-login" type="button" class="secondary" hidden>Entrar con clave de acceso</button></p>
+        </section>
+        <section class="panel">
+          <h2>Crear cuenta</h2>
+          <form id="signup">
+            <label>Correo electrónico<input name="email" type="email" autocomplete="email" required /></label>
+            <label>Contraseña<input name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
+            <button>Registrarme</button>
+          </form>
+        </section>
+        <section class="panel">
+          <h2>Recuperar contraseña</h2>
+          <form id="recover">
+            <label>Correo electrónico<input name="email" type="email" autocomplete="email" required /></label>
+            <button>Enviar enlace</button>
+          </form>
+        </section>
+      </div>
+      <section id="recovery" class="panel" hidden>
+        <h2>Nueva contraseña</h2>
+        <form id="password">
+          <label>Contraseña nueva<input name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
+          <button>Actualizar contraseña</button>
+        </form>
+      </section>
+      <div id="signed-in" hidden>
+        <p id="email"></p>
+        <div id="account-content"></div>
+        <section id="security" class="panel" hidden>
+          <h2>Claves de acceso</h2>
+          <p>Utiliza la biometría, el PIN o la llave de seguridad que admita tu dispositivo.</p>
+          <button id="passkey-add" type="button">Añadir clave de acceso</button>
+          <div id="passkeys"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

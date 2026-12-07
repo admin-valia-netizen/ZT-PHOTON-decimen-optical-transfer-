@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#090f1e" />
+  <title>Administración · ZT PHOTON</title>
+  <link rel="icon" href="../photon-192.png" type="image/png" />
+  <link rel="stylesheet" href="../commercial/portal.css" />
+</head>
+<body>
+  <div class="portal">
+    <header>
+      <a class="wordmark" href="../"><img src="../photon-approved.webp" alt="" width="48" height="48" />ZT PHOTON</a>
+      <nav aria-label="Navegación"><a href="../account/">Mi cuenta</a></nav>
+    </header>
+    <main>
+      <h1>Administración</h1>
+      <p id="status" role="status" aria-live="polite">Comprobando el acceso…</p>
+      <div id="workspace" hidden>
+        <div class="grid">
+          <section class="panel">
+            <h2>Cuenta de cobro Qik</h2>
+            <form id="qik">
+              <label>Titular<input name="holder" maxlength="120" required /></label>
+              <label>Tipo de cuenta<input name="account_type" maxlength="80" required /></label>
+              <label>Número de cuenta<input name="account_number" inputmode="numeric" pattern="[0-9]{4,36}" required /></label>
+              <label>Cédula<input name="national_id" inputmode="numeric" pattern="[0-9]{11}" required /></label>
+              <label>IBAN dominicano<input name="iban" autocapitalize="characters" pattern="DO[0-9]{2}[A-Z]{4}[0-9]{20}" required /></label>
+              <label>Instrucción adicional<input name="note" maxlength="500" /></label>
+              <button>Guardar cuenta Qik</button>
+            </form>
+          </section>
+          <section class="panel">
+            <h2 id="plan-heading">Crear plan</h2>
+            <form id="plan">
+              <input name="id" type="hidden" />
+              <label>Nombre<input name="name" maxlength="100" required /></label>
+              <label>Modalidad<select name="kind"><option value="permanent">Permanente</option><option value="subscription">Suscripción</option><option value="enterprise">Empresarial</option></select></label>
+              <label>Precio<input name="price" type="number" min="0.01" max="21474836.47" step="0.01" required /></label>
+              <label>Moneda (código de tres letras)<input name="currency" maxlength="3" pattern="[A-Z]{3}" autocapitalize="characters" required /></label>
+              <label>Duración en días (en blanco para vigencia indefinida)<input name="duration_days" type="number" min="1" max="36500" /></label>
+              <label>Dispositivos autorizados<input name="device_limit" type="number" min="1" max="10000" required /></label>
+              <label>Horas por autorización sin conexión<input name="offline_hours" type="number" min="1" max="2160" required /></label>
+              <label class="check"><input name="enabled" type="checkbox" /> Habilitar para compras</label>
+              <div class="actions"><button>Guardar plan</button><button id="reset-plan" type="button" class="secondary">Nuevo plan</button></div>
+            </form>
+          </section>
+        </div>
+        <section class="panel">
+          <label>Consultar<select id="view">
+            <option value="payments">Pagos</option><option value="users">Usuarios</option>
+            <option value="licenses">Licencias</option><option value="devices">Dispositivos</option>
+            <option value="plans">Planes</option><option value="income">Ingresos confirmados</option>
+            <option value="audit">Historial</option>
+          </select></label>
+          <div id="records"></div>
+          <div class="actions"><button id="previous" class="secondary" type="button" hidden>Anterior</button><button id="next" type="button" class="secondary" hidden>Siguiente</button></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

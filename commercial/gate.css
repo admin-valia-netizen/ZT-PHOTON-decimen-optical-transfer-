@@ -1,0 +1,12 @@
+.photon-license-gate {
+  width: min(26rem, calc(100% - 2rem));
+  box-sizing: border-box;
+  border: 1px solid #526785;
+  border-radius: 1rem;
+  background: #121d32;
+  color: #edf4ff;
+  padding: 1.5rem;
+}
+.photon-license-gate::backdrop { background: #090f1e; }
+.photon-license-gate p { margin: 1rem 0; }
+.photon-license-gate [hidden] { display: none; }

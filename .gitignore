@@ -6,3 +6,5 @@ dist-standalone/
 artifacts/
 .vercel/
 .env.local
+
+supabase/.temp/
