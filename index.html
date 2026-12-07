@@ -1,88 +1,84 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Decimen Optical Transfer — transfer files with light</title>
+    <title>ZT PHOTON · Transferencia óptica</title>
     <meta
       name="description"
-      content="Send a file or text between two devices with nothing but a screen and a camera. Fountain-coded animated QR codes, no network path in between."
+      content="Transfiere archivos y texto con códigos QR dinámicos, de una pantalla a una cámara."
     />
-    <meta name="theme-color" content="#070a11" />
+    <meta name="theme-color" content="#090f1e" />
 
     <!-- Absolute URLs: scrapers are inconsistent about resolving relative ones.
          Set VITE_SITE_URL at build time when deploying elsewhere. -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Decimen Optical Transfer" />
-    <meta property="og:title" content="Decimen Optical Transfer — transfer files with light" />
+    <meta property="og:site_name" content="ZT PHOTON" />
+    <meta property="og:title" content="ZT PHOTON · Transferencia óptica" />
     <meta
       property="og:description"
-      content="Fountain-coded animated QR codes, screen to camera. No account, no pairing, no network path between the two devices. 129 KB/s phone to phone."
+      content="Transfiere archivos y texto con códigos QR dinámicos, de una pantalla a una cámara."
     />
     <meta property="og:url" content="%SITE_URL%" />
-    <meta property="og:image" content="%OG_IMAGE%" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content="A phone mid-transfer, reading an animated QR code off a laptop screen at 129.2 KB/s."
-    />
-    <meta name="twitter:card" content="summary_large_image" />
-
-    <link rel="icon" href="./decimen_logo.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="./success.png" />
+    <link rel="icon" href="./photon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="./photon-192.png" />
     <link rel="stylesheet" href="./shared/style.css" />
   </head>
   <body class="home-page">
     <header class="site-header">
-      <a class="brand" href="./">Decimen Optical Transfer</a>
-      <span class="header-note">Screen to camera. No network in between.</span>
+      <a class="brand" href="./">ZT PHOTON</a>
+      <span class="header-note">De pantalla a cámara</span>
     </header>
     <main class="home-shell">
       <section class="hero">
-        <h1>Transfer files<br />with light.</h1>
+        <h1>Transferimos información.<br />No conectamos dispositivos.</h1>
         <p class="hero-copy">
-          Send a file or a block of text from one screen to another device's camera.
-          No account, pairing, cloud storage, or network path between devices.
+          Sin internet. Sin cables. Sin radiofrecuencia. Solo luz.
         </p>
       </section>
 
-      <section class="transfer-grid" aria-label="Choose a side">
+      <section class="transfer-grid" aria-label="Elegir modo de transferencia">
         <article class="transfer-card file-card">
           <div>
-            <p class="card-kicker">This screen transmits</p>
-            <h2>Send a file or text</h2>
-            <p>Any file up to %MAX_FILE_LABEL%, or a pasted text snippet up to %MAX_SNIPPET_LABEL%. Compressed when it helps, restored with its original name.</p>
+            <p class="card-kicker">Desde esta pantalla</p>
+            <h2>Archivo o texto</h2>
+            <p>Envía un archivo de hasta %MAX_FILE_LABEL% o pega un texto de hasta %MAX_SNIPPET_LABEL%. El archivo conserva su nombre y extensión.</p>
           </div>
           <div class="card-actions">
-            <a class="action" href="./send/">Send <svg class="action-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15"/><path d="M12 5l7 7-7 7"/></svg></a>
+            <a class="action" href="./send/">Enviar <svg class="action-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15"/><path d="M12 5l7 7-7 7"/></svg></a>
           </div>
         </article>
 
         <article class="transfer-card note-feature-card">
           <div>
-            <p class="card-kicker">This camera receives</p>
-            <h2>Point and recover</h2>
-            <p>Detects on its own whether a file or text is arriving, and verifies it with SHA-256 before handing it over.</p>
+            <p class="card-kicker">Con esta cámara</p>
+            <h2>Escanear códigos QR</h2>
+            <p>Apunta a la pantalla emisora. La aplicación detecta el archivo o texto y comprueba su integridad con SHA-256.</p>
           </div>
           <div class="card-actions">
-            <a class="action" href="./receive/">Receive <svg class="action-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15"/><path d="M5 12l7 7 7-7"/></svg></a>
+            <a class="action" href="./receive/">Recibir <svg class="action-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15"/><path d="M5 12l7 7 7-7"/></svg></a>
           </div>
         </article>
       </section>
 
+      <section class="offline-guide" aria-labelledby="offline-title">
+        <h2 id="offline-title">Instalar para usar sin conexión</h2>
+        <p>En Android y ordenador, abre el menú del navegador y elige <strong>Instalar aplicación</strong> o <strong>Añadir a pantalla de inicio</strong>. En iPhone o iPad, abre Safari y toca <strong>Compartir → Añadir a pantalla de inicio</strong>.</p>
+        <p id="offline-status" role="status">Conéctate la primera vez para preparar la aplicación en cada dispositivo.</p>
+      </section>
       <p class="privacy-note">
-        A network path is not required between the devices. The bytes travel as light.
-        Files are not encrypted, so anything on the sending screen is readable by any
-        camera pointed at it.
+        La transferencia viaja sin cifrado. Cualquier cámara que tenga la pantalla emisora en su campo visual podría capturar los códigos QR.
       </p>
     </main>
     <footer class="site-footer">
       <span class="footer-id">
-        <span>Decimen Optical Transfer</span>
-        <span>Developed by Omid 🧡 · v%APP_VERSION%</span>
+        <span>ZT PHOTON · V%APP_VERSION%</span>
+        <span>Adaptación de ZT SOLUCIONES IT · Decimen Optical Transfer, desarrollado por Omid</span>
       </span>
-      <nav class="footer-links" aria-label="Project links">
+      <nav class="footer-links" aria-label="Enlaces del proyecto">
+        <a href="https://www.zt-it.lat">ZT SOLUCIONES IT</a>
+        <a href="https://github.com/omidshz100/decimen-optical-transfer">Código original</a>
+        <a href="./LICENSE.txt">Licencia MIT</a>
       </nav>
     </footer>
   </body>

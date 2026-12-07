@@ -1,5 +1,5 @@
 import type { Plugin } from "vite";
-import { renameSync, rmSync } from "node:fs";
+import { renameSync, rmdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 /** Vite names HTML output after its input path, so send/index.html lands at
@@ -8,9 +8,9 @@ export function emitAs(outDir: string, from: string, to: string): Plugin {
   return {
     name: "emit-standalone-as",
     enforce: "post",
-    closeBundle() {
+    writeBundle() {
       renameSync(resolve(outDir, from), resolve(outDir, to));
-      rmSync(resolve(outDir, from.split("/")[0]!), { recursive: true, force: true });
+      rmdirSync(resolve(outDir, from.split("/")[0]!));
     },
   };
 }

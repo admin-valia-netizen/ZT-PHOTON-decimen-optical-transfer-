@@ -9,6 +9,7 @@
 //   cascade, so blocks-solved looks stalled and then teleports to done.
 
 import { LTDecoder } from "../shared/fountain";
+import { formatBytes } from "../shared/format";
 import {
   estimateTransferProgress,
   expectedFountainOverhead,
@@ -20,6 +21,7 @@ import { DecodeWorkerPool } from "../shared/worker-pool";
 import { isSnippet, snippetText } from "../shared/snippet";
 import { fnv1a, parseFrame, streamIdentity, unpackFile, verifyFile } from "../shared/protocol";
 import { NO_SIGNAL_HINT_FRAME_BYTES, NO_SIGNAL_HINT_TX_FPS } from "../shared/send-settings";
+import { opticalError } from "../shared/optical-error";
 import { statusLine } from "../shared/status-line";
 import { requestScreenWakeLock } from "../shared/wake-lock";
 
@@ -87,7 +89,7 @@ function restartButton(label: string): HTMLButtonElement {
 function offerRetry(message: string) {
   startBtn.disabled = false;
   startBtn.style.display = "";
-  startBtn.textContent = "Start camera";
+  startBtn.textContent = "Activar cámara";
   preview.style.display = "none";
   metricsEl.style.display = "none";
   if (diagnosticsEl) diagnosticsEl.style.display = "none";
@@ -99,8 +101,7 @@ async function start() {
     // On insecure origins the API doesn't exist AT ALL — this is the plain-
     // http-over-LAN case. localhost is exempt; other hosts need https.
     showError(
-      "camera needs a secure context — this page must be served over https to " +
-        "use the camera from another device. `npm run dev` already is.",
+      "La cámara requiere una conexión segura. Abre la aplicación por HTTPS.",
     );
     return;
   }
@@ -109,7 +110,7 @@ async function start() {
   // Nothing on the page changes until the camera is actually running: the
   // error paths below all have to leave a usable Start button behind.
   startBtn.disabled = true;
-  startBtn.textContent = "Starting…";
+  startBtn.textContent = "Activando…";
   const base: MediaTrackConstraints = {
     facingMode: "environment",
     width: { ideal: captureWidth },
@@ -129,10 +130,11 @@ async function start() {
     }
   } catch (err) {
     const denied = err instanceof DOMException && err.name === "NotAllowedError";
+    console.error(err);
     offerRetry(
       denied
-        ? "camera permission denied — allow it, then tap Start camera again."
-        : `camera: ${err instanceof Error ? err.message : String(err)}`,
+        ? "Permiso de cámara denegado. Concédelo y vuelve a tocar Activar cámara."
+        : "No se pudo activar la cámara. Comprueba que esté disponible e inténtalo de nuevo.",
     );
     return;
   }
@@ -145,7 +147,7 @@ async function start() {
   await video.play().catch(() => undefined);
   const settings = stream.getVideoTracks()[0]?.getSettings();
   setStatus(
-    `camera ${settings?.width}×${settings?.height}@${settings?.frameRate} — searching for a stream…`,
+    `Buscando códigos QR · cámara ${settings?.width ?? "?"}×${settings?.height ?? "?"} · ${settings?.frameRate ?? "?"} FPS`,
   );
 
   pool.resize(Number(cfgWorkers.value));
@@ -172,10 +174,9 @@ function reportCameraSettings() {
   const s = track.getSettings();
   const askedFps = Number(cfgCapFps.value);
   const gotFps = Math.round(s.frameRate ?? 0);
-  const fpsNote = gotFps && gotFps !== askedFps ? ` (asked ${askedFps})` : "";
+  const fpsNote = gotFps && gotFps !== askedFps ? ` (solicitados ${askedFps})` : "";
   cameraActual.textContent =
-    `camera ${s.width}×${s.height} @ ${gotFps} fps${fpsNote} · ${pool.size} decode ` +
-    `worker${pool.size === 1 ? "" : "s"} · changes apply live`;
+    `Cámara ${s.width}×${s.height} · ${gotFps} FPS${fpsNote} · Procesos de lectura: ${pool.size}. Los ajustes se aplican al instante.`;
 }
 
 async function applyReceiveSettings() {
@@ -194,7 +195,7 @@ async function applyReceiveSettings() {
   } catch {
     // Some devices (notably iOS) refuse a live reconfigure. Keep the stream we
     // have rather than tearing down a transfer in progress.
-    cameraActual.textContent = "this camera refused a live change — restart to apply";
+    cameraActual.textContent = "La cámara rechazó el cambio. Reiníciala para aplicar los ajustes.";
     return;
   }
   reportCameraSettings();
@@ -274,15 +275,15 @@ function updateProgressEstimate() {
   bar.style.width = `${percent.toFixed(1)}%`;
   progressEl.setAttribute("aria-valuenow", String(Math.floor(percent)));
   progressLabel.textContent =
-    `${shownPercent}% · ${decoder.solvedCount}/${decoder.k} blocks`;
+    `${shownPercent} % · ${decoder.solvedCount}/${decoder.k} bloques`;
   // Held back for the first few frames — a two-frame sample reads wildly wrong.
   const rate = decoder.framesNew >= 4 ? ` · ${goodputKbs(elapsed).toFixed(1)} KB/s` : "";
   etaLabel.textContent =
     (estimate.etaSeconds === undefined
       ? estimate.phase === "decoding"
-        ? `${decoder.framesNew} frames · decoding`
-        : "Estimating time…"
-      : `About ${formatDuration(estimate.etaSeconds)} · ${decoder.framesNew} frames`) + rate;
+        ? `${decoder.framesNew} fotogramas · reconstruyendo`
+        : "Calculando tiempo…"
+      : `Restan aprox. ${formatDuration(estimate.etaSeconds)} · ${decoder.framesNew} fotogramas`) + rate + ` · ${formatDuration(elapsed)} transcurridos`;
 }
 
 /** Payload KB/s, discounting the frames the fountain spends on overhead. That
@@ -309,65 +310,68 @@ async function finish(container: Uint8Array, hashOk: boolean, seconds: number) {
   statsTimer = undefined;
   pool.resize(0);
   preview.style.display = "none";
-  bar.style.width = "100%";
-  progressEl.setAttribute("aria-valuenow", "100");
-  etaLabel.textContent = `${formatDuration(seconds)} total`;
+  setStatus("Verificando integridad…");
   try {
-    if (!hashOk) throw new Error("The optical stream checksum did not match.");
+    if (!hashOk) {
+      showError("La suma de comprobación del flujo óptico no coincide.");
+      showFailedTransfer();
+      return;
+    }
     const file = await unpackFile(container);
-    if (!(await verifyFile(file))) throw new Error("The recovered file failed SHA-256 verification.");
+    if (!(await verifyFile(file))) {
+      showError("El archivo recibido no superó la verificación SHA-256.");
+      showFailedTransfer();
+      return;
+    }
 
     // The container carries its own media type, so the receiver never has to be
     // told in advance whether a file or a text snippet is coming.
     const rate = (container.length / 1024 / seconds).toFixed(1);
-    const gzipNote = file.compression === "gzip" ? "gzip decompressed · " : "";
+    const gzipNote = file.compression === "gzip" ? "gzip descomprimido · " : "";
     if (isSnippet(file)) {
-      progressLabel.textContent = "100% · text recovered";
-      setStatus(`text in ${seconds.toFixed(1)} s · ${rate} KB/s · ${gzipNote}SHA-256 verified ✓`);
       showSnippet(snippetText(file));
+      setStatus(`100 % · Texto recibido · ${seconds.toFixed(1)} s · ${rate} KB/s · ${gzipNote}SHA-256 verificado ✓`);
       return;
     }
 
-    progressLabel.textContent = "100% · file recovered";
-    const kb = Math.round(file.bytes.length / 1024);
-    setStatus(`${kb} KB in ${seconds.toFixed(1)} s · ${rate} KB/s · ${gzipNote}SHA-256 verified ✓`);
     const heading = document.createElement("div");
     heading.className = "done";
-    heading.textContent = "Transfer Complete!";
+    heading.textContent = "Transferencia completada";
     const url = URL.createObjectURL(new Blob([file.bytes as BlobPart], { type: file.type }));
     const download = document.createElement("a");
     download.className = "download";
     download.href = url;
     download.download = file.name;
-    download.textContent = `Save ${file.name}`;
+    download.textContent = `Guardar ${file.name}`;
     const actions = document.createElement("div");
     actions.className = "note-actions";
-    actions.append(download, restartButton("Receive another"));
+    actions.append(download, restartButton("Recibir otra transferencia"));
     result.replaceChildren(heading, actions);
     if (file.type.startsWith("image/")) {
       const image = document.createElement("img");
       image.className = "received";
-      image.alt = `Received file preview: ${file.name}`;
+      image.alt = `Vista previa de ${file.name}`;
       image.src = url;
       result.append(image);
     }
+    setStatus(`100 % · ${file.name} · ${formatBytes(file.bytes.length)} · ${seconds.toFixed(1)} s · ${rate} KB/s · ${gzipNote}SHA-256 verificado ✓`);
   } catch (error) {
     // Everything is already torn down by this point, so the only way back to a
     // live receiver is a reload. Offer it: a failed checksum used to leave the
     // page dead with nothing but an error string on it.
-    bar.classList.add("error");
-    etaLabel.textContent = "Transfer failed";
-    showError(error instanceof Error ? error.message : String(error));
-    const heading = document.createElement("div");
-    heading.className = "failed";
-    heading.textContent = "Transfer failed";
-    const detail = document.createElement("p");
-    detail.className = "received-note";
-    detail.textContent =
-      "Nothing usable came out of that stream. Restart the sender, then scan it again — " +
-      "a partial transfer costs nothing but the time.";
-    result.replaceChildren(heading, detail, restartButton("Try again"));
+    showError(opticalError(error, "No se pudo reconstruir la transferencia."));
+    showFailedTransfer();
   }
+}
+
+function showFailedTransfer() {
+  const heading = document.createElement("div");
+  heading.className = "failed";
+  heading.textContent = "Transferencia fallida";
+  const detail = document.createElement("p");
+  detail.className = "received-note";
+  detail.textContent = "Reinicia el envío y escanea los códigos de nuevo.";
+  result.replaceChildren(heading, detail, restartButton("Reintentar"));
 }
 
 /**
@@ -391,13 +395,13 @@ function showNoSignalHint() {
   panel.setAttribute("role", "status");
 
   const heading = document.createElement("strong");
-  heading.textContent = "Nothing decoded yet — try this";
+  heading.textContent = "Todavía no se detectan códigos QR";
   const list = document.createElement("ul");
   for (const line of [
-    `On the sender, open Transfer settings and drop bytes / frame to ${NO_SIGNAL_HINT_FRAME_BYTES}.`,
-    `Still nothing? Drop the sender's tx fps to ${NO_SIGNAL_HINT_TX_FPS} as well.`,
-    "Fill this camera's view with the code, and prop the phone against something — autofocus hunting from hand tremor is the usual culprit.",
-    "Turn the sending screen's brightness all the way up.",
+    `En el emisor, abre Ajustes de envío y baja Bytes por fotograma a ${NO_SIGNAL_HINT_FRAME_BYTES}.`,
+    `Si sigue sin detectar, baja los FPS de envío a ${NO_SIGNAL_HINT_TX_FPS}.`,
+    "Llena el encuadre con el código y apoya el teléfono para mantener el enfoque.",
+    "Sube el brillo de la pantalla emisora.",
   ]) {
     const item = document.createElement("li");
     item.textContent = line;
@@ -407,7 +411,7 @@ function showNoSignalHint() {
   const dismiss = document.createElement("button");
   dismiss.type = "button";
   dismiss.className = "text-button no-signal-dismiss";
-  dismiss.textContent = "Dismiss";
+  dismiss.textContent = "Cerrar";
   dismiss.addEventListener("click", () => {
     noSignal.dismiss(performance.now());
     result.replaceChildren();
@@ -421,7 +425,7 @@ function showNoSignalHint() {
 function showSnippet(text: string) {
   const heading = document.createElement("div");
   heading.className = "done";
-  heading.textContent = "Text received";
+  heading.textContent = "Texto recibido";
 
   const body = document.createElement("p");
   body.className = "received-note";
@@ -432,17 +436,17 @@ function showSnippet(text: string) {
   const copy = document.createElement("button");
   copy.type = "button";
   copy.className = "text-button";
-  copy.textContent = "Copy";
+  copy.textContent = "Copiar";
   copy.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(text);
-      copy.textContent = "Copied";
-      setTimeout(() => { copy.textContent = "Copy"; }, 1500);
+      copy.textContent = "Copiado";
+      setTimeout(() => { copy.textContent = "Copiar"; }, 1500);
     } catch {
-      copy.textContent = "Copy failed";
+      copy.textContent = "No se pudo copiar";
     }
   });
-  actions.append(copy, restartButton("Receive another"));
+  actions.append(copy, restartButton("Recibir otra transferencia"));
 
   result.replaceChildren(heading, body, actions);
 }

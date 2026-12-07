@@ -27,13 +27,22 @@ import type { Plugin } from "vite";
 export function rootPwaHead(): Plugin {
   const registration = (prefix: string) =>
     `
+const offlineStatus = document.getElementById("offline-status");
+function showOfflineStatus(message, ready = false) {
+  if (!offlineStatus) return;
+  offlineStatus.textContent = message;
+  offlineStatus.dataset.ready = String(ready);
+}
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     // Already controlled means this is an update rather than a first visit,
     // and only then is a reload warranted when the new worker takes over.
     const wasControlled = !!navigator.serviceWorker.controller;
+    const showReady = () => showOfflineStatus("Lista para usar sin conexión en este dispositivo.", true);
+    if (wasControlled) showReady();
     let reloading = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (navigator.serviceWorker.controller) showReady();
       if (!wasControlled || reloading) return;
       reloading = true;
       location.reload();
@@ -48,8 +57,21 @@ if ("serviceWorker" in navigator) {
           if (next.state === "installed") promote(reg.waiting || next);
         });
       });
+      if (reg.installing) {
+        reg.installing.addEventListener("statechange", (event) => {
+          if (event.target.state === "redundant" && !navigator.serviceWorker.controller) {
+            showOfflineStatus("No se pudo preparar el uso sin conexión. Recarga la página con internet.");
+          }
+        });
+      }
+    }).catch(() => {
+      if (!navigator.serviceWorker.controller) {
+        showOfflineStatus("No se pudo preparar el uso sin conexión. Recarga la página con internet.");
+      }
     });
   });
+} else {
+  showOfflineStatus("Este navegador no puede preparar la aplicación para usarla sin conexión.");
 }`.trim();
 
   // Matched loosely: the exact attribute order and self-closing style are

@@ -35,11 +35,14 @@ import {
   type FrameHeader,
   type PackedOpticalFile,
 } from "../shared/protocol";
+import { opticalError } from "../shared/optical-error";
 import { statusLine } from "../shared/status-line";
 import { requestScreenWakeLock } from "../shared/wake-lock";
 
 const MARGIN = 4; // quiet-zone modules
 const LOOKAHEAD = 3;
+
+class SendInputError extends Error {}
 
 // `npm run demo` (vite --mode demo). Locks the sender to the two bundled
 // payloads so the app can be left running in front of strangers without
@@ -50,7 +53,7 @@ const canvas = document.getElementById("qr") as HTMLCanvasElement;
 const stage = document.getElementById("stage") as HTMLDivElement;
 const specs = document.getElementById("specs")!;
 const cfgFile = document.getElementById("cfg-file") as HTMLInputElement;
-const filePickerLabel = document.getElementById("file-picker-label")!;
+const filePickerName = document.getElementById("file-picker-name")!;
 const toolTitle = document.getElementById("tool-title")!;
 const snippetText = document.getElementById("snippet-text") as HTMLTextAreaElement;
 const snippetLabel = document.getElementById("snippet-label")!;
@@ -106,7 +109,7 @@ function applyMode(): void {
     paneFile.hidden = true;
     paneSnippet.hidden = true;
     paneDemo.hidden = false;
-    setStatus("Choose a demo payload to begin");
+    setStatus("Elige un archivo de demostración");
     return;
   }
 
@@ -114,9 +117,9 @@ function applyMode(): void {
   paneDemo.hidden = true;
   paneFile.hidden = mode !== "file";
   paneSnippet.hidden = mode !== "snippet";
-  // The heading used to say "Send a file" even with Text snippet selected.
-  toolTitle.textContent = mode === "snippet" ? "Send text" : "Send a file";
-  setStatus(mode === "snippet" ? "Paste or type some text to begin" : "Choose a file to begin");
+  // The heading used to say "Enviar un archivo" even with Text snippet selected.
+  toolTitle.textContent = mode === "snippet" ? "Enviar texto" : "Enviar un archivo";
+  setStatus(mode === "snippet" ? "Pega o escribe texto para comenzar" : "Selecciona un archivo para comenzar");
   // A file left in the picker survives the switch, so re-arm it rather than
   // leaving a filename on screen next to "choose a file to begin".
   if (mode === "file" && cfgFile.files?.[0]) void selectFile();
@@ -150,15 +153,19 @@ async function startSelection(
     };
     await startStream(true);
   } catch (error) {
-    showError(error instanceof Error ? error.message : String(error));
+    if (selectionGeneration === generation) {
+      showError(error instanceof SendInputError
+        ? error.message
+        : opticalError(error, "No se pudo preparar la transferencia."));
+    }
   }
 }
 
 /** Demo payloads ship in public/, so they sit at the site root beside /send/. */
 async function selectDemo(fileName: string): Promise<void> {
-  await startSelection(`loading ${fileName}…`, async () => {
+  await startSelection(`Cargando ${fileName}…`, async () => {
     const response = await fetch(`../${fileName}`);
-    if (!response.ok) throw new Error(`could not load ${fileName} (${response.status})`);
+    if (!response.ok) throw new SendInputError(`No se pudo cargar ${fileName} (${response.status})`);
     const bytes = new Uint8Array(await response.arrayBuffer());
     return { name: fileName, size: bytes.length, packed: await packFile(fileName, "image/png", bytes) };
   });
@@ -166,17 +173,21 @@ async function selectDemo(fileName: string): Promise<void> {
 
 async function selectFile(): Promise<void> {
   const file = cfgFile.files?.[0];
-  if (!file) return;
-  await startSelection(`preparing ${file.name}…`, async () => {
+  filePickerName.textContent = file?.name ?? "Ningún archivo seleccionado";
+  if (!file) {
+    applyMode();
+    return;
+  }
+  await startSelection(`Preparando ${file.name}…`, async () => {
     // Checked here, off File.size, rather than after reading the bytes: a file
     // well past the limit should be refused instantly instead of after the
     // browser has spent time and memory materialising it. Name the actual size —
     // "too large" without a number leaves you guessing by how much.
     if (file.size === 0) {
-      throw new Error(`${file.name} is empty — there is nothing to send.`);
+      throw new SendInputError(`El archivo ${file.name} está vacío.`);
     }
     if (file.size > MAX_FILE_BYTES) {
-      throw new Error(`${file.name} is ${formatBytes(file.size)}, over the ${MAX_FILE_LABEL} limit.`);
+      throw new SendInputError(`El archivo ${file.name} ocupa ${formatBytes(file.size)} y supera el límite de ${MAX_FILE_LABEL}.`);
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
     return { name: file.name, size: file.size, packed: await packFile(file.name, file.type, bytes) };
@@ -184,9 +195,9 @@ async function selectFile(): Promise<void> {
 }
 
 async function selectSnippet(): Promise<void> {
-  await startSelection("preparing text snippet…", async () => {
+  await startSelection("Preparando texto…", async () => {
     const packed = await packSnippet(snippetText.value);
-    return { name: "Text snippet", size: packed.originalSize, packed };
+    return { name: "Texto", size: packed.originalSize, packed };
   });
 }
 
@@ -195,8 +206,7 @@ async function main() {
   // counts UTF-16 units and the real check counts UTF-8 bytes, which are never
   // fewer — so this is a loose guard and packSnippet() remains authoritative.
   snippetText.maxLength = MAX_SNIPPET_BYTES;
-  snippetLabel.textContent = `Text to send · up to ${MAX_SNIPPET_LABEL}`;
-  filePickerLabel.textContent = `Any file · up to ${MAX_FILE_LABEL}`;
+  snippetLabel.textContent = `Texto para enviar · hasta ${MAX_SNIPPET_LABEL}`;
 
   if (DEMO) {
     document.querySelector(".mode-badge")!.textContent = "Demo";
@@ -226,14 +236,9 @@ function scrollStageIntoView() {
 }
 
 async function startStream(revealStage = false) {
+  if (!selectedFile) return;
   const gen = ++generation;
   resizeDisplay = null;
-  if (!selectedFile) {
-    setStatus(
-      currentMode() === "snippet" ? "Paste or type some text to begin" : "Choose a file to begin",
-    );
-    return;
-  }
   const { name, size: fileSize, payload, compression, transmittedSize } = selectedFile;
   if (gen !== generation) return; // superseded while fetching
   const txFps = Number(cfgFps.value);
@@ -251,11 +256,11 @@ async function startStream(revealStage = false) {
     const suggestion =
       smallestSufficientFrameSize(payload.length, offered) ?? minimumFrameBytes(payload.length);
     showError(
-      `${formatBytes(payload.length)} needs ` +
-        `${sourceBlockCount(payload.length, frameBytes).toLocaleString()} blocks at ` +
-        `${frameBytes} bytes per frame, and a frame can only number ` +
-        `${MAX_SOURCE_BLOCKS.toLocaleString()} of them. ` +
-        `Raise bytes / frame to ${suggestion} or more.`,
+      `${formatBytes(payload.length)} requieren ` +
+        `${sourceBlockCount(payload.length, frameBytes).toLocaleString("es")} bloques con ` +
+        `${frameBytes} bytes por fotograma. El máximo es de ` +
+        `${MAX_SOURCE_BLOCKS.toLocaleString("es")} bloques. ` +
+        `Sube los bytes por fotograma a ${suggestion} o más.`,
     );
     return;
   }
@@ -320,9 +325,9 @@ async function startStream(revealStage = false) {
       // scroll target would be the wrong height.
       if (revealStage) scrollStageIntoView();
       setStatus(
-        `${txFps} FPS · ${frameBytes} bytes per frame · V${version} · ECC ${ecc} · ` +
+        `${txFps} FPS · ${frameBytes} bytes por fotograma · V${version} · ECC ${ecc} · ` +
           `${name} · ${formatBytes(fileSize)} · ` +
-          `${compression === "gzip" ? `gzip ${formatBytes(transmittedSize)}` : "no compression"} · ` +
+          `${compression === "gzip" ? `gzip ${formatBytes(transmittedSize)}` : "sin compresión"} · ` +
           `K=${encoder.k}`,
       );
     }
@@ -347,7 +352,8 @@ async function startStream(revealStage = false) {
     } catch (err) {
       // e.g. frame bytes over capacity for the chosen ECC level
       generatorFailed = true;
-      showError(err instanceof Error ? err.message : String(err));
+      console.error(err);
+      showError("No se pudo generar el QR. Reduce los bytes por fotograma o la corrección de errores.");
     }
   };
   pump();

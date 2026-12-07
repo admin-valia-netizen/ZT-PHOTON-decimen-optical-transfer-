@@ -25,7 +25,7 @@ import { rootPwaHead } from "./build/root-pwa-head";
 // — scrapers are inconsistent about resolving relative ones. Override with
 // VITE_SITE_URL when deploying somewhere else; nothing else depends on it, and
 // the build still works under any subpath.
-const SITE_URL = process.env.VITE_SITE_URL ?? "https://decimen.app/";
+const SITE_URL = process.env.VITE_SITE_URL ?? "https://zt-photon.vercel.app/";
 
 // HTTPS always: the receiver needs getUserMedia, and on insecure origins
 // that API does not exist at all — a phone reaching this server over the LAN
@@ -69,14 +69,15 @@ const selectOptions = (values: readonly number[], selected: number) =>
     .join("");
 
 // One token set for every mode — the standalone pages carry these tokens too.
+const license = readFileSync(resolve(__dirname, "LICENSE"), "utf8");
+
 const TOKENS = {
   MAX_FILE_LABEL,
   MAX_SNIPPET_LABEL,
   SITE_URL,
-  OG_IMAGE: new URL("og.png", SITE_URL).href,
   TX_FPS_OPTIONS: selectOptions(TX_FPS_OPTIONS, DEFAULT_TX_FPS),
   FRAME_BYTES_OPTIONS: selectOptions(FRAME_BYTES_OPTIONS, DEFAULT_FRAME_BYTES),
-  APP_VERSION: pkg.version,
+  APP_VERSION: pkg.version.replace(/\.0$/, ""),
   BUILD_ID: buildId(),
 };
 
@@ -95,7 +96,7 @@ export default defineConfig(({ mode }) => {
         htmlTokens(TOKENS),
         useInlineVariants(__dirname),
         inlineZxingWasm(),
-        rewriteStandaloneLinks(),
+        rewriteStandaloneLinks(license),
         standaloneCsp(page),
         viteSingleFile(),
         emitAs(outDir, `${page}/index.html`, `decimen-${page === "send" ? "sender" : "receiver"}.html`),
@@ -121,17 +122,23 @@ export default defineConfig(({ mode }) => {
         registerType: "autoUpdate",
         // We inject our own registration — see rootPwaHead().
         injectRegister: false,
-        includeAssets: ["success.png", "success-2mb.png"],
+        includeAssets: mode === "demo" ? ["success.png", "success-2mb.png"] : [],
         manifest: {
-          name: "Decimen Optical Transfer",
-          short_name: "Decimen",
+          id: "./",
+          name: "ZT PHOTON",
+          short_name: "ZT PHOTON",
+          lang: "es",
           description:
-            "Send a file or text between two devices with a screen and a camera. No network.",
-          theme_color: "#070a11",
-          background_color: "#070a11",
+            "Transferencia óptica de archivos y texto de una pantalla a una cámara.",
+          theme_color: "#090f1e",
+          background_color: "#090f1e",
           display: "standalone",
           start_url: "./",
-          icons: [{ src: "success.png", sizes: "512x512", type: "image/png", purpose: "any" }],
+          scope: "./",
+          icons: [
+            { src: "photon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+            { src: "photon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
+          ],
         },
         workbox: {
           // Without this a rebuilt site serves stale pages indefinitely.
@@ -146,12 +153,27 @@ export default defineConfig(({ mode }) => {
           // The decoder wasm is 940 KB and is the whole point of caching this
           // app offline, so it has to be allowed past the default size limit.
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-          globPatterns: ["**/*.{js,css,html,wasm,png,svg}"],
+          globPatterns: ["**/*.{js,css,html,wasm,png,svg,txt}"],
+          globIgnores: ["og.png", "decimen_logo.svg", "success*.png"],
+          navigateFallback: null,
         },
       }),
       rootPwaHead(),
+      {
+        name: "publish-static-assets",
+        generateBundle() {
+          this.emitFile({ type: "asset", fileName: "LICENSE.txt", source: license });
+          if (mode !== "demo") {
+            for (const fileName of ["photon-192.png", "photon-512.png"]) {
+              const source = readFileSync(resolve(__dirname, "public", fileName));
+              this.emitFile({ type: "asset", fileName, source });
+            }
+          }
+        },
+      },
     ],
     build: {
+      copyPublicDir: mode === "demo",
       rollupOptions: {
         input: {
           index: resolve(__dirname, "index.html"),
