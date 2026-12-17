@@ -191,6 +191,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: {
           index: resolve(__dirname, "index.html"),
+          experimentalAuto: resolve(__dirname, "experimental/auto/index.html"),
           send: resolve(__dirname, "send/index.html"),
           receive: resolve(__dirname, "receive/index.html"),
           ...(commercial ? {
@@ -206,3 +207,4 @@ export default defineConfig(({ mode }) => {
     preview: { host: true },
   };
 });
+
