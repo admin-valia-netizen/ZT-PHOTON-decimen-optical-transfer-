@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZT PHOTON · diagnóstico óptico</title>
+<style>
+*{box-sizing:border-box}body{background:#0a1423;color:#e9f3ff;font:18px system-ui;margin:0}main{max-width:760px;margin:auto;padding:20px}
+h1{font-size:1.7rem}section{background:#162438;border:1px solid #344860;border-radius:14px;padding:16px;margin:16px 0}
+button,select{font:inherit;padding:12px;border-radius:9px;border:1px solid #57708d;margin:5px 0}
+button{background:#99dfff;color:#071320;font-weight:700}select{background:#20334c;color:white}
+canvas,video{display:block;width:100%;max-width:650px;height:auto;margin:12px auto}canvas{image-rendering:pixelated;background:white}
+[hidden]{display:none!important}p{line-height:1.45}.muted{color:#b8cada}#status{white-space:pre-wrap}
+</style></head><body><main><div class="muted">ZT PHOTON · LABORATORIO</div><h1>Diagnóstico de recepción</h1>
+<p>Prueba de 20 segundos con patrones QR sintéticos. No envía archivos personales ni activa licencias.</p>
+<section><h2>1 · Motorola</h2><label>Bloque y emisión
+<select id="profile"><option value="5">1850 B / 20 FPS</option><option value="2">1465 B / 20 FPS</option></select></label><br>
+<button id="send">Mostrar QR de prueba</button><button id="stopSend" hidden>Detener</button>
+<canvas id="qr" hidden></canvas></section>
+<section><h2>2 · OSCAL</h2><label>Captura
+<select id="mode"><option value="fast">Zona central experimental</option><option value="full">Imagen completa habitual</option></select></label><br>
+<button id="receive">Activar cámara y medir</button><button id="stopReceive" hidden>Detener</button>
+<video id="video" muted playsinline hidden></video>
+<p id="status" role="status">Primero muestra el QR en el Motorola. Después activa la cámara del OSCAL y encuádralo.</p></section>
+<p class="muted">Repite con ambos modos de captura, manteniendo distancia, luz y perfil. Los KB/s son de datos de prueba decodificados. El tiempo de un archivo real puede ser diferente.</p>
+</main><script type="module" src="./bench.js"></script></body></html>

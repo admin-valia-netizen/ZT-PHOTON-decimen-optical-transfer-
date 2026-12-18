@@ -193,6 +193,7 @@ export default defineConfig(({ mode }) => {
           index: resolve(__dirname, "index.html"),
           experimentalAuto: resolve(__dirname, "experimental/auto/index.html"),
           experimentalReceiver: resolve(__dirname, "receive-fast/index.html"),
+          experimentalBenchmark: resolve(__dirname, "experimental/benchmark/index.html"),
           send: resolve(__dirname, "send/index.html"),
           receive: resolve(__dirname, "receive/index.html"),
           ...(commercial ? {
