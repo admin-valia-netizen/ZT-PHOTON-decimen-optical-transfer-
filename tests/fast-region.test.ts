@@ -16,4 +16,5 @@ test("center crop stays inside landscape and portrait frames", () => {
 });
 test("recover with full scan after losing signal", () => {
   assert.equal(captureRegion(1280, 960, 2, 1001).full, true);
+  assert.equal(captureRegion(1280, 960, 3, 1001).full, false);
 });

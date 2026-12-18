@@ -54,7 +54,12 @@ stopSend.onclick=stopSender;
 let stream=null, running=false, generation=0, raf=0, timeout=0, start=0, lastValid=0, frame=0, mode="fast", activeSession=null;
 let seen=new Set(), bytes=0, endTimer=0;
 const full=document.createElement("canvas"), center=document.createElement("canvas");
-const pool=new DecodeWorkerPool(createDecodeWorker,raw=>{
+let cameraInfo="";
+const pool=new DecodeWorkerPool(()=>{
+  const worker=createDecodeWorker();
+  worker.addEventListener("error",()=>{if(running)finish(false,"worker");});
+  return worker;
+},raw=>{
   if(!running)return;
   const p=parseProbe(raw)||readSmall(raw);
   if(!p)return;
@@ -66,12 +71,14 @@ const pool=new DecodeWorkerPool(createDecodeWorker,raw=>{
   if(!seen.has(key)){seen.add(key);bytes+=raw.length-(p.index==="small"?12:15);}
   status.textContent="Midiendo · "+((now-start)/1000).toFixed(1)+" / 20 s · "+(bytes/1024/Math.max(.1,(now-start)/1000)).toFixed(1)+" KB/s · "+seen.size+" QR nuevos";
 });
-function finish(completed){
+function finish(completed,reason="manual"){
   running=false;generation++;cancelAnimationFrame(raf);clearTimeout(timeout);clearTimeout(endTimer);
   stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.hidden=true;pool.resize(0);
   receive.hidden=false;stopReceive.hidden=true;el("mode").disabled=false;
   if(completed)status.textContent="Resultado · "+(mode==="fast"?"zona central":"imagen completa")+"\n"+(bytes/1024/20).toFixed(1)+" KB/s · "+seen.size+" QR nuevos en 20 s. Guarda esta cifra y repite con el otro modo.";
-  else status.textContent="Prueba detenida. Comprueba que el QR esté visible y vuelve a medir.";
+  else if(reason==="worker")status.textContent="El lector QR no pudo iniciarse. Recarga la página y comprueba la conexión.";
+  else if(reason==="timeout")status.textContent="Sin lectura válida tras 45 s. Imágenes enviadas al lector: "+frame+". Cámara: "+(cameraInfo||"sin datos")+". Comprueba que el QR se anime y quede completo en la vista de cámara.";
+  else status.textContent="Prueba detenida.";
 }
 receive.onclick=async()=>{
   receive.disabled=true;
@@ -79,10 +86,12 @@ receive.onclick=async()=>{
   try{
     stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"environment",width:{ideal:1280},height:{ideal:960},frameRate:{ideal:30}}});
     video.srcObject=stream;video.hidden=false;await video.play();
+    const settings=stream.getVideoTracks()[0]?.getSettings();
+    cameraInfo=settings ? (settings.width||"?")+"×"+(settings.height||"?")+" / "+(settings.frameRate||"?")+" FPS" : "";
     mode=el("mode").value;el("mode").disabled=true;receive.hidden=true;stopReceive.hidden=false;
     running=true;activeSession=null;seen=new Set();bytes=0;frame=0;lastValid=0;start=0;pool.resize(2);
     status.textContent="Buscando el QR del Motorola…";
-    timeout=setTimeout(()=>finish(false),45000);
+    timeout=setTimeout(()=>finish(false,"timeout"),45000);
     const gen=++generation;
     const tick=()=>{
       if(!running||gen!==generation)return;
